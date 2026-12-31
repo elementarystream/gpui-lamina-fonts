@@ -1,0 +1,17 @@
+[package]
+name = "gpui-lamina-pretendard"
+description = "The font Pretendard, for Latin, Greek, Cyrillic and Korean, as gpui-lamina uses it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dev-dependencies]
+ttf-parser.workspace = true
+
+[lints]
+workspace = true

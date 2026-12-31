@@ -1,0 +1,21 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+# Both crates have the same version, and go to crates.io together.
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT AND OFL-1.1"
+repository = "https://github.com/elementarystream/gpui-lamina-fonts"
+readme = "README.md"
+keywords = ["font", "pretendard", "gpui", "gui", "ui"]
+categories = ["gui"]
+
+[workspace.dependencies]
+ttf-parser = "0.25"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"

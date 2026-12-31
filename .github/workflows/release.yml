@@ -1,0 +1,85 @@
+# Publishes both crates to crates.io when a version tag (v<version>) is pushed. The CI
+# must have passed for that commit on `main` before; it does not run again. The
+# publish job runs in the `crates-io` environment.
+# Authentication: crates.io trusted publishing if the repository variable
+# CRATES_IO_TRUSTED_PUBLISHING is `true`, otherwise the secret CARGO_REGISTRY_TOKEN.
+# Then a GitHub release is created for the tag, with the notes that CHANGELOG.md has
+# for the version. But for 0.0.1 nothing is published without them.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment: crates-io
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the CI passed for this commit on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit="$(git rev-parse HEAD)"
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs"
+          passed="$(gh api "$runs?branch=main&event=push&status=success&head_sha=$commit" --jq .total_count)"
+          if ! [ "$passed" -ge 1 ]; then
+            echo "the CI has not passed for $commit on main; run this again once it has" >&2
+            exit 1
+          fi
+      - run: rustup toolchain install
+      - name: Check that the tag matches the version
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not match the version $version" >&2
+            exit 1
+          fi
+      - name: Check that the changelog has notes for the version
+        if: github.ref_name != 'v0.0.1'
+        run: sh .github/release-notes.sh "${GITHUB_REF_NAME#v}"
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+        if: vars.CRATES_IO_TRUSTED_PUBLISHING == 'true'
+      - name: Publish what is not on crates.io already
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          # A run that failed later can be run again. The CI has built the packages.
+          version="${GITHUB_REF_NAME#v}"
+          for crate in gpui-lamina-pretendard gpui-lamina-pretendard-std; do
+            if curl -sf -o /dev/null -A "$GITHUB_REPOSITORY release workflow" \
+              "https://crates.io/api/v1/crates/$crate/$version"; then
+              echo "$crate $version is on crates.io already"
+            else
+              cargo publish --locked --no-verify -p "$crate"
+            fi
+          done
+
+  github-release:
+    needs: publish
+    # 0.0.1 only makes the names known to crates.io, which trusted publishing needs.
+    if: github.ref_name != 'v0.0.1'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sh .github/release-notes.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

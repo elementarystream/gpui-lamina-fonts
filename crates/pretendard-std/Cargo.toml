@@ -1,0 +1,17 @@
+[package]
+name = "gpui-lamina-pretendard-std"
+description = "The font Pretendard Std, which has no Korean and is small, as gpui-lamina uses it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dev-dependencies]
+ttf-parser.workspace = true
+
+[lints]
+workspace = true

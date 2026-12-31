@@ -1,0 +1,30 @@
+# Format, lints, docs, tests and the packages. Nothing here is for one system only, so
+# Linux is enough. The toolchain is that of rust-toolchain.toml.
+name: CI
+
+on:
+  push:
+    branches: [main, next]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    # The commit of a version is pushed to both branches, and checked on `main`.
+    if: "github.ref != 'refs/heads/next' || !startsWith(github.event.head_commit.message, 'chore: version ')"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - run: cargo doc --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - run: cargo package --workspace --locked
