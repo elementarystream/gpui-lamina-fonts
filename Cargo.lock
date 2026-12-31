@@ -4,14 +4,14 @@ version = 4
 
 [[package]]
 name = "gpui-lamina-pretendard"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "ttf-parser",
 ]
 
 [[package]]
 name = "gpui-lamina-pretendard-std"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "ttf-parser",
 ]
